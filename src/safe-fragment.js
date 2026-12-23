@@ -34,6 +34,9 @@ const CUSTOM_ELEMENT_ATTRIBUTES = [
  * (`ui--*`) and `data-*` names, which a built-in cannot carry. With nothing to add, the built-in itself is returned.
  * Any other `base` (`"ui-v1"`, `"article-v1"`) gets the composition attributes added here too.
  *
+ * safe-fragment from npm keeps only the class names in a profile's `allowedClasses`, and `ui-v1` and
+ * `component-template-v1` allow none: name the classes your templates use in `classes`.
+ *
  * What a template loses under it (everything `ui-v1` removes): `<style>` (safe-fragment refuses it in every profile
  * and drops it with its content, ADR 0006: a module's stylesheets belong in `<html-export><style>`, which is never
  * sanitized), `<form>` and form controls, SVG and MathML, `style=""`, `srcset`, `data-*` other than `data-action` (plus
@@ -47,20 +50,22 @@ const CUSTOM_ELEMENT_ATTRIBUTES = [
  * @param {string} [options.delimiter]     the namespace delimiter (default `"--"`)
  * @param {string[]} [options.attributes]  extra attributes the namespaced custom elements may carry (their props: `label`, `tone`, …)
  * @param {string[]} [options.dataAttributes]  extra `data-*` names to keep (full names: `data-id`)
+ * @param {string[]} [options.classes]     class names to keep, on any element: exact, or `prefix*` (safe-fragment's `allowedClasses`)
  * @returns {string} the profile's name
  */
-export function registerTemplateProfile(safeFragment, { name, base = 'component-template-v1', namespaces = [], delimiter = '--', attributes = [], dataAttributes = [] } = {}) {
+export function registerTemplateProfile(safeFragment, { name, base = 'component-template-v1', namespaces = [], delimiter = '--', attributes = [], dataAttributes = [], classes = [] } = {}) {
   const { getProfile, deriveProfile, registerProfile } = safeFragment ?? {};
   if (typeof getProfile !== 'function' || typeof deriveProfile !== 'function' || typeof registerProfile !== 'function') {
     throw new TypeError('registerTemplateProfile: pass the @johnhenry/safe-fragment module (it needs getProfile, deriveProfile and registerProfile)');
   }
+  if (!Array.isArray(classes)) throw new TypeError('registerTemplateProfile: "classes" must be an array of class names or "prefix*" patterns');
   const baseProfile = getProfile(base);
   if (!baseProfile) {
     throw new Error(`registerTemplateProfile: safe-fragment has no profile named "${base}"${base === 'component-template-v1' ? ' (it is built in from safe-fragment 99ac557; with an older one, pass base: "ui-v1")' : ''}`);
   }
   if (baseProfile.mode !== 'html') throw new Error(`registerTemplateProfile: "${base}" does not parse markup (its mode is "${baseProfile.mode}"), so it cannot sanitize a template`);
   const composed = 'slot' in baseProfile.elements;
-  if (composed && name === undefined && namespaces.length === 0 && dataAttributes.length === 0) return base; // nothing to add to the built-in
+  if (composed && name === undefined && namespaces.length === 0 && dataAttributes.length === 0 && classes.length === 0) return base; // nothing to add to the built-in
   const derivedName = name ?? `html-modules-${base}`;
   if (getProfile(derivedName)) return derivedName;
   const overrides = {
@@ -68,6 +73,7 @@ export function registerTemplateProfile(safeFragment, { name, base = 'component-
     customElements: [...baseProfile.customElements, ...namespaces.map((ns) => ({ tag: `${ns}${delimiter}*`, attributes: [...CUSTOM_ELEMENT_ATTRIBUTES, ...attributes] }))],
     allowedDataAttributes: [...new Set([...baseProfile.allowedDataAttributes, ...dataAttributes])],
   };
+  if (classes.length > 0) overrides.allowedClasses = [...new Set([...(baseProfile.allowedClasses ?? []), ...classes])];
   if (!composed) {
     overrides.elements = Object.fromEntries(Object.entries(baseProfile.elements).map(([tag, attrs]) => [tag, [...new Set([...attrs, ...COMPOSITION])]]));
     overrides.elements.slot = ['name'];
@@ -91,7 +97,7 @@ const notes = (report) => [
 /**
  * A `sanitize` function for html-modules that runs each component template through safe-fragment.
  * @param {object} options
- * @param {string | { name?: string, base?: string, namespaces?: string[], delimiter?: string, attributes?: string[], dataAttributes?: string[] }} options.profile
+ * @param {string | { name?: string, base?: string, namespaces?: string[], delimiter?: string, attributes?: string[], dataAttributes?: string[], classes?: string[] }} options.profile
  *        a registered profile's name, or the options of `registerTemplateProfile()` (the profile is registered on first use)
  * @param {{ sanitizeToFragment(html: string, options: object): Promise<{ fragment: DocumentFragment, report: any }> }} [options.safeFragment]
  *        the `@johnhenry/safe-fragment` module; default: `import('@johnhenry/safe-fragment')` through the page's import map or your bundler

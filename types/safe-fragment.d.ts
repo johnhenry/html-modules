@@ -23,6 +23,9 @@
  * (`ui--*`) and `data-*` names, which a built-in cannot carry. With nothing to add, the built-in itself is returned.
  * Any other `base` (`"ui-v1"`, `"article-v1"`) gets the composition attributes added here too.
  *
+ * safe-fragment from npm keeps only the class names in a profile's `allowedClasses`, and `ui-v1` and
+ * `component-template-v1` allow none: name the classes your templates use in `classes`.
+ *
  * What a template loses under it (everything `ui-v1` removes): `<style>` (safe-fragment refuses it in every profile
  * and drops it with its content, ADR 0006: a module's stylesheets belong in `<html-export><style>`, which is never
  * sanitized), `<form>` and form controls, SVG and MathML, `style=""`, `srcset`, `data-*` other than `data-action` (plus
@@ -36,24 +39,26 @@
  * @param {string} [options.delimiter]     the namespace delimiter (default `"--"`)
  * @param {string[]} [options.attributes]  extra attributes the namespaced custom elements may carry (their props: `label`, `tone`, …)
  * @param {string[]} [options.dataAttributes]  extra `data-*` names to keep (full names: `data-id`)
+ * @param {string[]} [options.classes]     class names to keep, on any element: exact, or `prefix*` (safe-fragment's `allowedClasses`)
  * @returns {string} the profile's name
  */
 export declare function registerTemplateProfile(safeFragment: {
     getProfile(name: string): any;
     deriveProfile(base: any, overrides: any): any;
     registerProfile(profile: any): any;
-}, { name, base, namespaces, delimiter, attributes, dataAttributes }?: {
+}, { name, base, namespaces, delimiter, attributes, dataAttributes, classes }?: {
     name?: string;
     base?: string;
     namespaces?: string[];
     delimiter?: string;
     attributes?: string[];
     dataAttributes?: string[];
+    classes?: string[];
 }): string;
 /**
  * A `sanitize` function for html-modules that runs each component template through safe-fragment.
  * @param {object} options
- * @param {string | { name?: string, base?: string, namespaces?: string[], delimiter?: string, attributes?: string[], dataAttributes?: string[] }} options.profile
+ * @param {string | { name?: string, base?: string, namespaces?: string[], delimiter?: string, attributes?: string[], dataAttributes?: string[], classes?: string[] }} options.profile
  *        a registered profile's name, or the options of `registerTemplateProfile()` (the profile is registered on first use)
  * @param {{ sanitizeToFragment(html: string, options: object): Promise<{ fragment: DocumentFragment, report: any }> }} [options.safeFragment]
  *        the `@johnhenry/safe-fragment` module; default: `import('@johnhenry/safe-fragment')` through the page's import map or your bundler
@@ -74,6 +79,7 @@ export declare function safeFragmentSanitizer({ profile, safeFragment, onReport,
         delimiter?: string;
         attributes?: string[];
         dataAttributes?: string[];
+        classes?: string[];
     };
     safeFragment?: {
         sanitizeToFragment(html: string, options: object): Promise<{

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **`registerTemplateProfile()` takes `classes`.** The published `@johnhenry/safe-fragment` keeps only allowlisted class
+  names, and `ui-v1` and `component-template-v1` allow none, so templates sanitized through the adapter lost every class.
+  `classes: ['card', 'ui-*']` (also inside `safeFragmentSanitizer({ profile })`) is added to the derived profile's
+  `allowedClasses`. Without it nothing changes. `df690e0`.
+
+### Fixes
+
+- **`html-module dev` / `createDevServer()` no longer serves dot files** (`.env`, `.git/…`); `.well-known` is still served. `a6e3fe4`.
+- **The dev server's redirect to a directory keeps the query string.** `a6e3fe4`.
+- **The dev server answers 400, not 500 with the error text,** to a URL path with a NUL byte or a malformed escape. `a6e3fe4`.
+- **Docs:** `integrity` on a JavaScript import, the compiler's `hot` option, and the Node requirement (no `engines`).
+
 ## 0.0.1 (2026-10-14)
 
 ### Fixes
@@ -8,7 +24,7 @@
 
 ## 0.0.0 — first release, as `@johnhenry/html-modules` (2026-09-28)
 
-Not published yet: everything in this entry ships as `0.0.0`. Work since the initial build comes first; the initial build itself is under "Initial build" below.
+Published to npm on 2026-10-03: everything in this entry shipped as `0.0.0`. Work since the initial build comes first; the initial build itself is under "Initial build" below.
 
 ### Features
 

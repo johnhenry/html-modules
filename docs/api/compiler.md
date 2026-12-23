@@ -25,6 +25,7 @@ compileHTMLModule(source: string, options?: {
   delimiter?: string,                            // register: namespace delimiter, = "--"
   conflict?: 'error' | 'reuse',                  // register: for tags already defined by something else, = "error"
   rewrite?: (src: string) => string,             // dependency specifier rewrite, = rewriteSpecifier (".html" → ".js")
+  hot?: boolean,                                 // add Vite-style HMR, = false
   parse?: (html: string, url: string) => Document,   // use a DOM parser instead of the built-in scanner
 }): string
 ```
@@ -43,6 +44,7 @@ url))` when `parse` is given (both give the same output; a test checks it), then
 | `delimiter` | `"--"` | `register` with `as` only. Validated in every format. |
 | `conflict` | `"error"` | `register` only: `reuse` keeps tags that are already defined by a different definition. |
 | `rewrite` | `rewriteSpecifier` | Maps each dependency specifier (after `base` rebasing) to the specifier the output imports. |
+| `hot` | `false` | Add Vite-style HMR: the module accepts its own updates through `import.meta.hot` and replaces its components and stylesheets under live elements (see [hot replacement](dev.md#hot-replacement)), invalidating when that cannot be done in place. Without `import.meta.hot` the added code does nothing. The [Vite plugin](dev.md#johnhenryhtml-modulesvite) uses it; the CLI has no flag for it. |
 | `parse` | none | A DOM parser, to use the DOM reader instead of the scanner. |
 
 Throws: every module `SyntaxError` (see [Errors](errors.md)); `TypeError: Unknown format "…": use "esm" or
@@ -53,7 +55,7 @@ Throws: every module `SyntaxError` (see [Errors](errors.md)); `TypeError: Unknow
 ## `compileRecord(record, options)`
 
 ```ts
-compileRecord(record: ModuleRecord, options?: { runtime?, format?, as?, delimiter?, conflict?, rewrite? }): string
+compileRecord(record: ModuleRecord, options?: { runtime?, format?, as?, delimiter?, conflict?, rewrite?, hot? }): string
 ```
 
 Generate the ES module from a record (for example one you built with [`recordFromRaw`](records.md#recordfromrawraw-url)).
@@ -104,7 +106,7 @@ Both formats produce, in order:
 
 1. A header: `// Compiled from <basename> by html-module. Do not edit; recompile instead.`
 2. `import { <helpers> } from "<runtime>";`: only the helpers used, sorted (`defineHTMLComponent`,
-   `defineHTMLStylesheet`, `lookupExport`, `manifest`, `namespaceComponents`, `registerComponents`).
+   `defineHTMLStylesheet`, `hotReplaceModule`, `lookupExport`, `manifest`, `namespaceComponents`, `registerComponents`).
 3. One `import * as $m<n> from "<specifier>";` per dependency (each `<html-import src>` and `<html-export src>`,
    once per distinct `src`), with the specifier rebased by the module's `base` and rewritten (`.html` → `.js`).
    **Compile the dependencies too.**

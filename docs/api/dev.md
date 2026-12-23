@@ -22,6 +22,11 @@ html-module dev --port 8080 --host 0.0.0.0 -q
 Serves `dir` (default `.`) as static files and watches it with `fs.watch` (recursive; `node_modules`, `.git` and editor
 swap files are ignored). Only `node:http` and `node:fs`: no dependencies. Every response is `Cache-Control: no-store`.
 
+Dot files and everything under a dot directory (`.env`, `.git/…`) are not served: they answer 404, except `.well-known`.
+That is judged on the URL path, so the served directory may itself sit under a dot directory. A directory URL without its
+trailing slash redirects (301) to the one with it, keeping the query string. A URL path with a malformed escape or a NUL
+byte answers 400.
+
 | Flag | Meaning |
 | --- | --- |
 | `-p, --port <n>` | Port (default `5173`; `0` picks a free one) |

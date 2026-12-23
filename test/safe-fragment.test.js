@@ -177,3 +177,16 @@ test('ids: kept for a component template (stamped into a shadow root), prefixed 
   assert.equal(lib.calls[0].options.idPolicy, 'prefix');
   assert.throws(() => safeFragmentSanitizer({ profile: 'ui-v1', idPolicy: 'none' }), /idPolicy must be "keep-in-shadow" or "prefix", got "none"/);
 });
+
+test('registerTemplateProfile: `classes` becomes the profile\'s allowedClasses, on top of the base\'s', () => {
+  const lib = fakeLibrary();
+  lib.profiles.get('component-template-v1').allowedClasses = ['base'];
+  const name = registerTemplateProfile(lib, { classes: ['card', 'base', 'u-*'] });
+  assert.equal(name, 'html-modules-component-template-v1', 'classes alone are something to add: a profile is derived');
+  assert.deepEqual(lib.profiles.get(name).allowedClasses, ['base', 'card', 'u-*']);
+  const plain = fakeLibrary();
+  plain.profiles.get('component-template-v1').allowedClasses = [];
+  registerTemplateProfile(plain, { namespaces: ['ui'] });
+  assert.deepEqual(plain.profiles.get('html-modules-component-template-v1').allowedClasses, [], 'without `classes` the base\'s list is left as it is');
+  assert.throws(() => registerTemplateProfile(fakeLibrary(), { classes: 'card' }), { name: 'TypeError', message: /"classes" must be an array/ });
+});

@@ -117,3 +117,51 @@ test('the CLI: html-module dev <dir> serves until aborted; bad arguments exit 2'
   assert.equal(await main(['dev', '--help'], io), 0);
   assert.match(out.join(''), /html-module dev \[dir\]/);
 });
+
+test('dot files and dot directories under the served directory are not served (.well-known is)', async () => {
+  const dir = await site({
+    '.env': 'SECRET=1',
+    '.git/config': '[core]',
+    'sub/.hidden/a.txt': 'no',
+    '.well-known/x.json': '{}',
+    'a..b/c.txt': 'ok',
+  });
+  const dev = await createDevServer({ dir, port: 0, watch: false });
+  try {
+    for (const path of ['/.env', '/.git/config', '/%2eenv', '/sub/.hidden/a.txt', '/.git', '/sub/.hidden', '/.well-known/../.env']) {
+      const res = await page(dev.url, path);
+      assert.equal(res.status, 404, path);
+      assert.equal(res.body, 'not found', path);
+    }
+    assert.equal((await page(dev.url, '/.well-known/x.json')).status, 200);
+    assert.equal((await page(dev.url, '/a..b/c.txt')).status, 200, 'dots inside a name are not a dot file');
+  } finally {
+    await dev.close();
+  }
+});
+
+test('the redirect to a directory keeps the query string', async () => {
+  const dir = await site({ 'sub/index.html': '<p>sub</p>' });
+  const dev = await createDevServer({ dir, port: 0, watch: false });
+  try {
+    const res = await fetch(new URL('/sub?x=1&y=%20', dev.url), { redirect: 'manual' });
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get('location'), '/sub/?x=1&y=%20');
+  } finally {
+    await dev.close();
+  }
+});
+
+test('a path that cannot name a file is a 400, not a 500 with the error text', async () => {
+  const dir = await site({ 'a.txt': 'a' });
+  const dev = await createDevServer({ dir, port: 0, watch: false });
+  try {
+    for (const path of ['/%00', '/a%00.txt', '/%zz']) {
+      const res = await page(dev.url, path);
+      assert.equal(res.status, 400, path);
+      assert.equal(res.body, 'bad request', path);
+    }
+  } finally {
+    await dev.close();
+  }
+});

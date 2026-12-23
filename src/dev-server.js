@@ -12,6 +12,7 @@
  * served untouched. The client (`dev-client.js`) listens on `/@html-modules/events`. When a `.html` file changes it
  * calls `HTMLModules.hotReload()`, which swaps the module's components and styles under live elements, and falls
  * back to a full reload when the change cannot be applied in place; any other file, or the page itself, reloads.
+ * Dot files and dot directories (`.env`, `.git/…`) are not served, except `.well-known`.
  * Responses are `Cache-Control: no-store`.
  */
 import { createServer } from 'node:http';
@@ -33,6 +34,19 @@ const CLIENT = '/@html-modules/client.js';
 const clientSource = fileURLToPath(new URL('./dev-client.js', import.meta.url));
 const SNIPPET = `<script type="module" src="${CLIENT}"></script>`;
 const IGNORED = /(^|[\\/])(node_modules|\.git|\.DS_Store)([\\/]|$)|~$|\.sw[px]$/;
+
+/** The file path a URL path names, or `null` when it cannot name one (a malformed escape, a NUL byte). */
+function decodePath(pathname) {
+  try {
+    const path = decodeURIComponent(pathname);
+    return path.includes('\0') ? null : normalize(path);
+  } catch {
+    return null;
+  }
+}
+
+/** A dot file or a file under a dot directory (`/.env`, `/.git/config`); `.well-known` is meant to be public. */
+const isHidden = (path) => path.split(sep).some((part) => part.startsWith('.') && part !== '.well-known');
 
 /** True when the request is a page navigation (not a `fetch()` of a module). */
 function isNavigation(req) {
@@ -81,12 +95,17 @@ export async function createDevServer({ dir = '.', port = 5173, host = '127.0.0.
         res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' }).end(await readFile(clientSource));
         return;
       }
-      let path = normalize(decodeURIComponent(url.pathname));
+      let path = decodePath(url.pathname);
+      if (path === null) {
+        res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }).end('bad request');
+        return;
+      }
+      if (isHidden(path)) throw Object.assign(new Error('a dot file'), { code: 'ENOENT' });
       if (path.endsWith(sep)) path = join(path, 'index.html');
       const file = join(root, path);
       if (file !== root && !file.startsWith(root + sep)) throw Object.assign(new Error('outside the served directory'), { code: 'ENOENT' });
       if ((await stat(file)).isDirectory()) {
-        res.writeHead(301, { location: `${url.pathname}/` }).end();
+        res.writeHead(301, { location: `${url.pathname}/${url.search}` }).end();
         return;
       }
       let body = await readFile(file);

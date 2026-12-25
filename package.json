@@ -1,6 +1,6 @@
 {
   "name": "@johnhenry/html-modules",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Declarative HTML modules: export components from ordinary HTML, import them with <html-import src as>, and optionally compile them to ES modules.",
   "author": "John Henry <john@iamjohnhenry.com>",
   "license": "MIT",

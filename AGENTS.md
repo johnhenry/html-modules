@@ -158,21 +158,17 @@ loader or a bundler, and with no runtime dependencies. See the README's `## Non-
 
 ## Releases
 
-Bump `version` in `package.json` in a PR, add the `CHANGELOG.md` entry, merge, then `gh release create v<version>`.
-`.github/workflows/publish.yml` calls the shared `johnhenry/workflows` `npm-publish.yml@v1` (install, the full gate
-including the three-engine browser suite, then the `npm view` guard and `npm publish --provenance --access public`). It
-fires on `release: published`, on `push: tags: v*` (a redundant second chance: a release created right after a push can
-drop the release event for a job that is only `uses:`) and on `workflow_dispatch`, which is how to retry. The `npm view`
-guard skips a version already on npm and treats the E404 of a never-published package as "publish it".
+`main` is the release branch. Bump `version` in `package.json` and add the
+`CHANGELOG.md` entry in a PR; merging it releases.
+`.github/workflows/publish.yml` runs on every push to `main` (and manually via
+`workflow_dispatch`): it gates on the full suite,
+including the browser tests in three engines, then publishes if that version is
+not on npm yet, and does nothing otherwise. After publishing, the workflow
+creates the `v<version>` tag and the GitHub Release itself; do not push a tag
+or run `gh release create` by hand -- nothing listens for either.
 
-First release checklist (nothing has been published yet; `package.json` is `0.0.0`):
-1. The `NPM_TOKEN` repo secret exists and can publish to the `@johnhenry` scope (never put it in a file or a command).
-2. `package.json` `repository.url` is `git+https://github.com/johnhenry/html-modules.git` (provenance checks it against the
-   publishing repo) and `homepage`, `exports`/`types`, `files` are as shipped; `@johnhenry/safe-fragment` is an
-   optional peer, and its git devDependency is the only non-registry dependency (dev only, not installed by consumers).
-   Note: `engines.node` is not declared because the library is for browsers; Node >= 26 is required only for development tools (tests, compiler, CLI).
-3. The first release is `0.0.0` itself (family convention: a new `@johnhenry/*` address starts at 0.0.0, and `CHANGELOG.md`
-   already has its dated `0.0.0` entry), so there is no bump; just make sure `main` is green.
-4. `npm pack --dry-run` and `npm publish --dry-run`: only `src/`, `types/`, `bin/`, README, LICENSE, CHANGELOG, package.json.
-5. `gh release create v0.0.0`; watch the Publish run (`gh run watch <id> --exit-status`); then `npm view @johnhenry/html-modules`.
-6. If two runs race on a first publish, one may show a red `403 cannot publish over`; the other published, so check npm first.
+Bump `version` in `jsr.json` too: `test/jsr.test.js` fails when it differs from
+`package.json`. The JSR package itself is not published (see above).
+
+`package.json` declares no `engines.node`, because the library is for browsers.
+Only the development tools (tests, compiler, CLI) need Node 26 or later.

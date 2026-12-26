@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Docs
+
+- README: the mport command is `npx @johnhenry/mport build`; the short name works only where mport is installed.
+
 ## 0.0.2 (2026-12-25)
 
 ### Features

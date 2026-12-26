@@ -1134,7 +1134,7 @@ depends on neither of these packages, and neither depends on it.
 
 - **[`@johnhenry/mport`](https://github.com/johnhenry/mport)**: package and CDN routing is mport's job, not this
   library's. mport compiles package ranges to a standard import map (`router.build([...])` → `{ importMap, lock }`,
-  or `npx mport build` → `importmap.json`). html-modules resolves a bare `<html-import src="@acme/ui/kit.html">`
+  or `npx @johnhenry/mport build` → `importmap.json`). html-modules resolves a bare `<html-import src="@acme/ui/kit.html">`
   through `hostResolve`, which `/browser` sets to `import.meta.resolve`, so the page's import map applies: put the
   map mport generated (a prefix entry such as `"@acme/ui/": "https://…/"` covers HTML files too) in the page before
   `browser.js` loads, and bare HTML-module specifiers resolve through it. The same map can point

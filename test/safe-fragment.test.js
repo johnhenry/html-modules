@@ -38,8 +38,6 @@ test('registerTemplateProfile adds composition to a base that lacks it (ui-v1): 
   assert.deepEqual(profile.customElements.map((c) => c.tag), ['ui--*', 'x--*']);
   assert.ok(profile.customElements[0].attributes.includes('tone') && profile.customElements[0].attributes.includes('part') && profile.customElements[0].attributes.includes('exportparts'));
   assert.deepEqual(profile.allowedDataAttributes, ['data-action', 'data-id']);
-  assert.equal(registerTemplateProfile(lib, { base: 'ui-v1', namespaces: ['other'] }), name, 'registering the same name again is a no-op: the first registration stands');
-  assert.equal(lib.profiles.get(name).customElements.length, 2);
   assert.equal(registerTemplateProfile(lib, { base: 'ui-v1', name: 'mine-v1', delimiter: '-', namespaces: ['ui'] }), 'mine-v1');
   assert.equal(lib.profiles.get('mine-v1').customElements[0].tag, 'ui-*');
 });
@@ -55,6 +53,55 @@ test('registerTemplateProfile derives from component-template-v1 by default: onl
   assert.equal(registerTemplateProfile(lib), 'component-template-v1', 'nothing to add: the built-in profile itself');
   assert.equal(lib.profiles.size, 4, 'and nothing was registered for it');
   assert.throws(() => registerTemplateProfile({ ...fakeLibrary(), getProfile: () => undefined }), /no profile named "component-template-v1" \(it is built in from safe-fragment 99ac557/);
+});
+
+test('registerTemplateProfile: the same rules again return the name, in any order; other rules under a taken name throw (#14)', () => {
+  for (const base of ['component-template-v1', 'ui-v1']) {
+    const lib = fakeLibrary();
+    // Like the real one: the stored copy has lowercase names, and a list for what was absent.
+    const store = lib.registerProfile;
+    lib.registerProfile = (p) => store({
+      ...p,
+      customElements: p.customElements.map((c) => ({ tag: c.tag.toLowerCase(), attributes: c.attributes.map((a) => a.toLowerCase()) })),
+      allowedClasses: p.allowedClasses ?? [],
+      dropElements: p.dropElements ?? [],
+    });
+    const register = (options) => registerTemplateProfile(lib, { base, ...options });
+    const options = { namespaces: ['UI', 'x'], attributes: ['tone', 'Label'], dataAttributes: ['data-a', 'data-b'], classes: ['card', 'u-*'] };
+    const name = register(options);
+    const first = lib.profiles.get(name);
+    assert.equal(register(structuredClone(options)), name);
+    assert.equal(register({ namespaces: ['x', 'UI', 'x'], attributes: ['Label', 'tone'], dataAttributes: ['data-b', 'data-a'], classes: ['u-*', 'card'] }), name);
+
+    const size = lib.profiles.size;
+    for (const [change, rules] of [
+      [{ namespaces: ['UI'] }, 'customElements'],
+      [{ attributes: ['tone'] }, 'customElements'],
+      [{ delimiter: '-' }, 'customElements'],
+      [{ dataAttributes: [] }, 'allowedDataAttributes'],
+      [{ classes: ['card'] }, 'allowedClasses'],
+      [{ classes: ['Card', 'u-*'] }, 'allowedClasses'],
+      [{ classes: [], dataAttributes: ['data-a'] }, 'allowedClasses, allowedDataAttributes'],
+    ]) {
+      assert.throws(() => register({ ...options, ...change }), { message: `registerTemplateProfile: a profile named "${name}" is already registered with other rules (${rules}); pass another "name" for this set of options` });
+    }
+    assert.equal(lib.profiles.get(name), first, 'the first registration stands');
+    assert.equal(lib.profiles.size, size);
+    assert.equal(register({ ...options, name: 'mine-v1', classes: ['card'] }), 'mine-v1', 'another name works');
+    assert.throws(() => registerTemplateProfile(lib, { ...options, name: 'mine-v1', classes: ['card'], base: base === 'ui-v1' ? 'component-template-v1' : 'ui-v1' }), /"mine-v1" is already registered with other rules \(.*elements/, 'the base counts too');
+  }
+});
+
+test('safeFragmentSanitizer: a second set of options under the same name rejects, and works with its own name (#14)', async () => {
+  const lib = fakeLibrary();
+  const { window } = setup({ files: {} });
+  const sanitize = (profile) => safeFragmentSanitizer({ safeFragment: lib, profile })('<p>x</p>', { window });
+  await sanitize({ namespaces: ['ui'] });
+  await sanitize({ namespaces: ['ui'] });
+  await assert.rejects(sanitize({ namespaces: ['shop'] }), /already registered with other rules \(customElements\)/);
+  assert.equal(lib.calls.length, 2, 'nothing was sanitized with the wrong rules');
+  await sanitize({ namespaces: ['shop'], name: 'shop-v1' });
+  assert.equal(lib.calls.at(-1).options.profile, 'shop-v1');
 });
 
 test('registerTemplateProfile refuses what cannot work', () => {

@@ -41,6 +41,7 @@
  * @param {string[]} [options.dataAttributes]  extra `data-*` names to keep (full names: `data-id`)
  * @param {string[]} [options.classes]     class names to keep, on any element: exact, or `prefix*` (safe-fragment's `allowedClasses`)
  * @returns {string} the profile's name
+ * @throws {Error} when a profile with that name exists and has other rules (the same rules, in any order, return the name)
  */
 export declare function registerTemplateProfile(safeFragment: {
     getProfile(name: string): any;

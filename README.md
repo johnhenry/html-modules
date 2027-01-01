@@ -80,13 +80,13 @@ npm install @johnhenry/html-modules
 
 **Provenance.** `@johnhenry/html-modules` is a new package: it was developed locally as `web-module-graph` and
 renamed before it was ever published, so `0.0.0` is the first version under any name. The **unscoped**
-`html-modules` on npm is an unrelated package by another author; install the scoped name. (Pre-1.0, `^0.0.0` matches
-only `0.0.0`: pin exactly until a deliberate `0.1.0`.)
+`html-modules` on npm is an unrelated package by another author; install the scoped name. (Pre-1.0, `^0.1.0` matches
+only `0.1.x`; a breaking change raises the minor version.)
 
 - **Browsers:** any browser with custom elements and shadow DOM. Constructable stylesheets are used where available;
   elsewhere component styles fall back to a `<style>` per shadow root. Nothing needs a bundler.
-- **Node >= 26** for the compiler, the CLI, the tests and the Node examples. The browser code itself has no Node
-  requirement, so `package.json` declares no `engines`.
+- **Node >= 26** to install the package and for the compiler, the CLI, the tests and the Node examples. The browser
+  code itself does not use Node.
 
 Load the bootstrap once per page. Served from `node_modules`:
 

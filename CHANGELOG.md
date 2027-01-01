@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2027-01-01)
 
 ### Breaking changes
 
@@ -8,6 +8,7 @@
   returned the name and registered nothing, so its templates were sanitized with the first call's rules. This includes calls
   without a `name`, which share the default one, and `safeFragmentSanitizer({ profile: { … } })`, where the load is rejected.
   A call with the same rules, in any order, still returns the name. If you see the error, pass a `name` for each set of options.
+- **Needs Node 26 or newer.** In browsers nothing changes. Update Node before you upgrade.
 
 ### Docs
 

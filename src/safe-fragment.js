@@ -27,24 +27,6 @@ const CUSTOM_ELEMENT_ATTRIBUTES = [
   'aria-label', 'aria-hidden', 'aria-expanded', 'aria-controls', 'aria-labelledby', 'aria-describedby', 'aria-owns',
 ];
 
-const sorted = (values) => [...new Set(values)].sort();
-const lower = (values) => sorted(values.map((v) => v.toLowerCase()));
-
-// A profile's rules in one form, so that two profiles compare by content: order and repeats do not matter, and neither
-// do the changes registerProfile() makes to its copy (lowercase names, `[]` for a list that is absent).
-const rulesOf = ({ elements, customElements, urlAttributes, ...rest }) => ({
-  ...Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined && !(Array.isArray(v) && v.length === 0)).map(([key, v]) => [key, Array.isArray(v) ? sorted(v) : v])),
-  elements: Object.entries(elements ?? {}).map(([tag, attributes]) => [tag, sorted(attributes)]).sort(([a], [b]) => (a < b ? -1 : 1)),
-  customElements: sorted((customElements ?? []).map(({ tag, attributes }) => JSON.stringify([tag.toLowerCase(), lower(attributes)]))),
-  urlAttributes: lower(urlAttributes ?? []),
-});
-
-/** The names of the rules in which two profiles differ. */
-function differences(a, b) {
-  const [x, y] = [rulesOf(a), rulesOf(b)];
-  return sorted([...Object.keys(x), ...Object.keys(y)]).filter((key) => JSON.stringify(x[key]) !== JSON.stringify(y[key]));
-}
-
 /**
  * Register (once) a safe-fragment profile fit for component templates and return its name. The default base is
  * safe-fragment's built-in `component-template-v1` (`ui-v1` plus `<slot name>` and `part`, `slot`, `exportparts` on every
@@ -70,7 +52,6 @@ function differences(a, b) {
  * @param {string[]} [options.dataAttributes]  extra `data-*` names to keep (full names: `data-id`)
  * @param {string[]} [options.classes]     class names to keep, on any element: exact, or `prefix*` (safe-fragment's `allowedClasses`)
  * @returns {string} the profile's name
- * @throws {Error} when a profile with that name exists and has other rules (the same rules, in any order, return the name)
  */
 export function registerTemplateProfile(safeFragment, { name, base = 'component-template-v1', namespaces = [], delimiter = '--', attributes = [], dataAttributes = [], classes = [] } = {}) {
   const { getProfile, deriveProfile, registerProfile } = safeFragment ?? {};
@@ -86,6 +67,7 @@ export function registerTemplateProfile(safeFragment, { name, base = 'component-
   const composed = 'slot' in baseProfile.elements;
   if (composed && name === undefined && namespaces.length === 0 && dataAttributes.length === 0 && classes.length === 0) return base; // nothing to add to the built-in
   const derivedName = name ?? `html-modules-${base}`;
+  if (getProfile(derivedName)) return derivedName;
   const overrides = {
     name: derivedName,
     customElements: [...baseProfile.customElements, ...namespaces.map((ns) => ({ tag: `${ns}${delimiter}*`, attributes: [...CUSTOM_ELEMENT_ATTRIBUTES, ...attributes] }))],
@@ -96,16 +78,7 @@ export function registerTemplateProfile(safeFragment, { name, base = 'component-
     overrides.elements = Object.fromEntries(Object.entries(baseProfile.elements).map(([tag, attrs]) => [tag, [...new Set([...attrs, ...COMPOSITION])]]));
     overrides.elements.slot = ['name'];
   }
-  const derived = deriveProfile(baseProfile, overrides);
-  const existing = getProfile(derivedName);
-  if (!existing) {
-    registerProfile(derived);
-    return derivedName;
-  }
-  const different = differences(existing, derived);
-  if (different.length > 0) {
-    throw new Error(`registerTemplateProfile: a profile named "${derivedName}" is already registered with other rules (${different.join(', ')}); pass another "name" for this set of options`);
-  }
+  registerProfile(deriveProfile(baseProfile, overrides));
   return derivedName;
 }
 

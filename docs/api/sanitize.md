@@ -188,7 +188,7 @@ removed from every input: safe-fragment#9) are not treated as removals. Errors f
 `SANITIZER_UNAVAILABLE`, …) reject the load: it fails closed.
 
 `profile` is the name of a profile registered with safe-fragment (`"component-template-v1"`, `"ui-v1"`), or an options object
-for `registerTemplateProfile()`, which is run once, on the first template. Two sanitizers with different options need a `name` each: without one the second rejects the load.
+for `registerTemplateProfile()`, which is run once, on the first template.
 
 **`idPolicy`.** The default, `"keep-in-shadow"`, leaves a template's `id`s (and the `for`, `aria-*` and `form-control`
 references to them) as the author wrote them; `"prefix"` has safe-fragment rewrite each to `user-content-<id>`. Keeping is
@@ -205,22 +205,14 @@ stamping, not the fragment.
 
 ### `registerTemplateProfile(safeFragment, options)`
 
-Registers (once, by name) a profile derived for component templates, and returns its name. Calling it again with the same
-rules returns the name too, whatever the order of the lists. Calling it with the same name and **other** rules throws: a
-profile cannot be changed, and the templates would be sanitized with the rules of the first call. Two sets of options need two names:
-
-```js
-registerTemplateProfile(safeFragment, { namespaces: ['ui'] });                                         // the default name
-registerTemplateProfile(safeFragment, { name: 'shop-v1', namespaces: ['shop'], classes: ['card'] });   // its own name
-```
-
+Registers (once, by name) a profile derived for component templates, and returns its name.
 `deriveProfile(base, …)` keeps everything `base` keeps and adds what a built-in cannot carry, because it is immutable and the
 prefix is yours to choose (custom elements, `data-*` names, class names):
 
 | Option | Default | |
 | --- | --- | --- |
 | `base` | `"component-template-v1"` | The profile to derive from: safe-fragment's built-in for component templates (from `99ac557`). `"ui-v1"` or `"article-v1"` also work (the adapter adds `<slot name>`, `part` and `slot` for a base that lacks them). Must parse markup (not `plain-text-v1`). |
-| `name` | `html-modules-<base>` | The new profile's name (`html-modules-component-template-v1`). A name that exists with other rules throws. With the default base and nothing to add (no `namespaces`, no `dataAttributes`, no `classes`, no `name`) the built-in `"component-template-v1"` itself is returned and nothing is registered. |
+| `name` | `html-modules-<base>` | The new profile's name (`html-modules-component-template-v1`). Registering a name that exists returns it unchanged. With the default base and nothing to add (no `namespaces`, no `dataAttributes`, no `classes`, no `name`) the built-in `"component-template-v1"` itself is returned and nothing is registered. |
 | `namespaces` | `[]` | `['ui']` keeps custom elements `ui--*` (prefix pattern): the module's own components. Others are unwrapped, their text kept. |
 | `delimiter` | `"--"` | The namespace delimiter of those tags. |
 | `attributes` | `[]` | More attributes the namespaced elements may carry (their `props`: `tone`, `label`). They already may carry `id`, `class`, `title`, `lang`, `dir`, `role`, `tabindex`, `part`, `slot`, `exportparts` and the `aria-*` of `ui-v1`. |
@@ -323,4 +315,4 @@ URLs: `https:`, `mailto:` and relative URLs only (protocol-relative `//host` tak
 | `safeFragmentSanitizer()` without a usable `profile` | `TypeError: safeFragmentSanitizer: pass { profile }: the name of a registered safe-fragment profile (e.g. "ui-v1"), or options for registerTemplateProfile() (e.g. { namespaces: ["ui"] })` |
 | `safeFragment` is not the library | `TypeError: safeFragmentSanitizer: the safe-fragment module has no sanitizeToFragment() (pass the namespace of @johnhenry/safe-fragment)` (rejects the load) |
 | `safeFragmentSanitizer()` with another `idPolicy` | `TypeError: safeFragmentSanitizer: idPolicy must be "keep-in-shadow" or "prefix", got "<value>"` |
-| `registerTemplateProfile()` | `TypeError: registerTemplateProfile: pass the @johnhenry/safe-fragment module (it needs getProfile, deriveProfile and registerProfile)`; `TypeError: registerTemplateProfile: "classes" must be an array of class names or "prefix*" patterns`; `Error: registerTemplateProfile: safe-fragment has no profile named "<base>"` (for `component-template-v1`, with ` (it is built in from safe-fragment 99ac557; with an older one, pass base: "ui-v1")`); `Error: registerTemplateProfile: "<base>" does not parse markup (its mode is "text"), so it cannot sanitize a template`; `Error: registerTemplateProfile: a profile named "<name>" is already registered with other rules (<rules>); pass another "name" for this set of options` |
+| `registerTemplateProfile()` | `TypeError: registerTemplateProfile: pass the @johnhenry/safe-fragment module (it needs getProfile, deriveProfile and registerProfile)`; `TypeError: registerTemplateProfile: "classes" must be an array of class names or "prefix*" patterns`; `Error: registerTemplateProfile: safe-fragment has no profile named "<base>"` (for `component-template-v1`, with ` (it is built in from safe-fragment 99ac557; with an older one, pass base: "ui-v1")`); `Error: registerTemplateProfile: "<base>" does not parse markup (its mode is "text"), so it cannot sanitize a template` |

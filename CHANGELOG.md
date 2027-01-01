@@ -2,13 +2,6 @@
 
 ## Unreleased
 
-### Breaking changes
-
-- **`registerTemplateProfile()` throws when its name is taken by a profile with other rules (#14).** Before, the second call
-  returned the name and registered nothing, so its templates were sanitized with the first call's rules. This includes calls
-  without a `name`, which share the default one, and `safeFragmentSanitizer({ profile: { … } })`, where the load is rejected.
-  A call with the same rules, in any order, still returns the name. If you see the error, pass a `name` for each set of options.
-
 ### Docs
 
 - README: the mport command is `npx @johnhenry/mport build`; the short name works only where mport is installed.

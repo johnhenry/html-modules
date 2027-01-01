@@ -119,7 +119,7 @@
       "./compiler": 48200,
       "./dev": 3200,
       "./vite": 49600,
-      "./safe-fragment": 5100
+      "./safe-fragment": 4200
     }
   }
 }

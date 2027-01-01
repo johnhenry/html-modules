@@ -85,8 +85,8 @@ only `0.0.0`: pin exactly until a deliberate `0.1.0`.)
 
 - **Browsers:** any browser with custom elements and shadow DOM. Constructable stylesheets are used where available;
   elsewhere component styles fall back to a `<style>` per shadow root. Nothing needs a bundler.
-- **Node >= 26** for the compiler, the CLI, the tests and the Node examples. The browser code itself has no Node
-  requirement, so `package.json` declares no `engines`.
+- **Node >= 26** to install the package and for the compiler, the CLI, the tests and the Node examples. The browser
+  code itself does not use Node.
 
 Load the bootstrap once per page. Served from `node_modules`:
 

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.0.3 (2027-01-01)
+
+**Needs Node 26 or newer.** In browsers nothing changes.
 
 ### Docs
 

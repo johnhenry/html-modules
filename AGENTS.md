@@ -170,5 +170,5 @@ or run `gh release create` by hand -- nothing listens for either.
 Bump `version` in `jsr.json` too: `test/jsr.test.js` fails when it differs from
 `package.json`. The JSR package itself is not published (see above).
 
-`package.json` declares no `engines.node`, because the library is for browsers.
-Only the development tools (tests, compiler, CLI) need Node 26 or later.
+`engines.node` in `package.json` is `>=26.0.0`. It applies to installing the
+package and to the compiler, CLI and tests; the library itself runs in browsers.
